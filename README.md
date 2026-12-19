@@ -68,6 +68,10 @@ b1gpicks --sport basketball                       # today plus the next 2 days
 b1gpicks --sport basketball --date 2027-01-15 --days 7
 ```
 
+Dates follow ESPN's US Eastern calendar, so "today" is the current date in
+New York, even when you run the command from another timezone. Use
+`--timezone` to control how game times are displayed.
+
 ### Output options
 
 | Option | Description |
@@ -167,9 +171,15 @@ HTML, which is more reliable when ESPN changes its layout.
 
 | Page | URL | Data used |
 | --- | --- | --- |
-| Football schedule | `/college-football/schedule/_/[week/{w}/year/{y}/seasontype/{t}/]group/5` | `page.content.events` |
-| Basketball schedule | `/mens-college-basketball/schedule/_/[date/{YYYYMMDD}/]group/7` | `page.content.events` |
+| Football schedule | `/college-football/schedule/_/[week/{w}/year/{y}/seasontype/{t}/]group/5` | `page.content.schedule.events` |
+| Basketball schedule | `/mens-college-basketball/schedule/_/[date/{YYYYMMDD}/]group/7` | `page.content.schedule.events` |
 | Game page | `/{sport}/game/_/gameId/{id}` | `page.content.gamepackage.mtchpPrdctr.teams` |
+
+ESPN has moved the schedule fields (`events`, `requestedDates`, `calendar`)
+between `page.content.schedule` and `page.content` itself, so both locations
+are supported. If neither one contains `events`, the command stops with an
+error rather than reporting an empty schedule. Event dates are keyed by US
+Eastern date.
 
 In the predictor data, each team entry has a `value` (win percentage) and an
 `isHome` flag. Percentages are matched to teams using `isHome`, not by position

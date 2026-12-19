@@ -1,6 +1,6 @@
 """B1GPicks: Big Ten picks from ESPN's Matchup Predictor."""
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .espn import ESPNParseError
 from .models import Game, Prediction, Schedule, Team

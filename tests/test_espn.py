@@ -85,6 +85,56 @@ class TestFootballSchedule:
         with pytest.raises(ESPNParseError):
             parse_schedule({"page": {}}, FOOTBALL)
 
+    def test_missing_events_is_an_error_not_an_empty_week(self):
+        data = {"page": {"content": {"headerscoreboard": {}, "schedule": {"pageHeading": "x"}}}}
+        with pytest.raises(ESPNParseError, match="page format"):
+            parse_schedule(data, FOOTBALL)
+
+
+class TestNestedScheduleLayout:
+    """ESPN's current layout puts schedule fields under ``page.content.schedule``."""
+
+    @pytest.fixture
+    def football(self, load_fixture):
+        return parse_schedule(load_fixture("football_schedule_nested.html"), FOOTBALL)
+
+    def test_football_postseason_metadata(self, football):
+        assert (football.year, football.week, football.season_type) == (2026, 1, 3)
+        assert football.label == "2026 Bowls"
+
+    def test_football_games(self, football):
+        assert len(football.games) == 12
+        first = football.games[0]
+        assert first.id == "401874295"
+        assert first.matchup == "#9 Indiana @ #8 BYU"
+        assert first.start_time == datetime(2026, 12, 19, 1, 0, tzinfo=timezone.utc)
+
+    def test_football_neutral_site_bowl(self, football):
+        game = next(g for g in football.games if g.id == "401874430")
+        assert game.neutral_site
+        assert game.matchup == "#12 USC vs #21 Ole Miss"
+
+    def test_basketball_filter_to_requested_date(self, load_fixture):
+        data = load_fixture("basketball_schedule_nested.html")
+        schedule = parse_schedule(data, BASKETBALL, dates=["20261219"])
+        assert schedule.label == "2026-12-19"
+        assert len(schedule.games) == 9
+        assert schedule.games[0].matchup == "#12 Kansas vs Ohio State"
+
+    def test_basketball_all_days(self, load_fixture):
+        schedule = parse_schedule(load_fixture("basketball_schedule_nested.html"), BASKETBALL)
+        assert len(schedule.games) == 16
+        assert [g.is_final for g in schedule.games].count(True) == 1
+
+    def test_empty_nested_events(self):
+        data = {"page": {"content": {"schedule": {"events": {}}}}}
+        assert parse_schedule(data, FOOTBALL).games == []
+
+    def test_nested_layout_wins_over_stale_top_level(self, load_fixture):
+        data = load_fixture("football_schedule_nested.html")
+        data["page"]["content"]["events"] = {}
+        assert len(parse_schedule(data, FOOTBALL).games) == 12
+
 
 class TestBasketballSchedule:
     def test_all_days(self, load_fixture):
@@ -136,6 +186,11 @@ class TestParsePrediction:
         teams = [{"percentage": "61.5", "isHome": False}, {"percentage": "38.5", "isHome": True}]
         data = {"page": {"content": {"gamepackage": {"mtchpPrdctr": {"teams": teams}}}}}
         assert parse_prediction(data).away_win_pct == 61.5
+
+    def test_basketball_predictor(self, load_fixture):
+        prediction = parse_prediction(load_fixture("basketball_game.html"))
+        assert prediction.away_win_pct == 3.7  # Army (away)
+        assert prediction.home_win_pct == 96.3  # Rutgers (home)
 
     def test_final_game_has_no_predictor(self, load_fixture):
         assert parse_prediction(load_fixture("basketball_game_final.html")) is None

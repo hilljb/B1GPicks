@@ -93,6 +93,19 @@ class TestFootball:
         assert schedule.games[0].prediction is not None
         assert all(g.prediction is None for g in schedule.games[1:])
 
+    def test_get_picks_nested_layout(self, fake_espn, load_fixture):
+        game_urls = [g.url for g in parse_schedule(load_fixture("football_schedule_nested.html"), FOOTBALL).games]
+        routes = {
+            FOOTBALL_SCHEDULE_URL: "football_schedule_nested.html",
+            **dict.fromkeys(game_urls, "football_game.html"),
+        }
+        scraper, fake = fake_espn(routes)
+        schedule = scraper.get_picks()
+        assert schedule.label == "2026 Bowls"
+        assert fake.requested == [FOOTBALL_SCHEDULE_URL, *game_urls]
+        assert len(schedule.games) == 12
+        assert all(g.pick is not None for g in schedule.games)
+
     def test_dates_not_supported(self):
         with Scraper(delay=0) as scraper, pytest.raises(ValueError, match="by week"):
             scraper.get_picks_for_dates(date(2026, 10, 3))
@@ -110,6 +123,21 @@ class TestBasketball:
         assert len(schedule.games) == 6
         # All fixture games are final, so no game pages are requested.
         assert fake.requested == list(routes)
+
+    def test_get_picks_for_dates_nested_layout(self, fake_espn, load_fixture, monkeypatch):
+        monkeypatch.setattr("b1gpicks.scraper.espn_today", lambda: date(2026, 12, 19))
+        schedule_url = BASKETBALL.schedule_url(on_date=date(2026, 12, 19))
+        expected = parse_schedule(load_fixture("basketball_schedule_nested.html"), BASKETBALL, dates=["20261219"])
+        game_urls = [g.url for g in expected.games]
+        routes = {schedule_url: "basketball_schedule_nested.html", **dict.fromkeys(game_urls, "basketball_game.html")}
+        scraper, fake = fake_espn(routes, sport="basketball")
+
+        schedule = scraper.get_picks_for_dates(num_days=1)
+
+        assert schedule.label == "2026-12-19"
+        assert fake.requested == [schedule_url, *game_urls]
+        assert len(schedule.games) == 9
+        assert all(g.prediction is not None for g in schedule.games)
 
     def test_num_days_must_be_positive(self):
         with Scraper("basketball", delay=0) as scraper, pytest.raises(ValueError):
