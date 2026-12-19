@@ -6,9 +6,10 @@ module works from that blob, which is far more stable than the rendered HTML.
 
 Relevant locations within the blob:
 
-* Schedule pages: ``page.content.events`` maps ``YYYYMMDD`` date keys (US/Eastern)
-  to lists of events. ``page.content.requestedDates`` and ``page.content.calendar``
-  describe which week is being shown (football).
+* Schedule pages: ``events`` maps ``YYYYMMDD`` date keys (US/Eastern) to lists
+  of events, and ``requestedDates`` and ``calendar`` describe which week is
+  being shown (football). ESPN has placed these fields both directly in
+  ``page.content`` and in ``page.content.schedule``; both layouts are accepted.
 * Game pages: ``page.content.gamepackage.mtchpPrdctr.teams`` holds the Matchup
   Predictor, one entry per team with ``value`` (percent) and ``isHome``.
 """
@@ -55,6 +56,20 @@ def _content(data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(content, dict):
         raise ESPNParseError("ESPN page data has no page.content section")
     return content
+
+
+def _schedule_content(data: dict[str, Any]) -> dict[str, Any]:
+    """Return the dict holding schedule ``events``, wherever ESPN currently nests it."""
+    content = _content(data)
+    nested = content.get("schedule")
+    if isinstance(nested, dict) and "events" in nested:
+        return nested
+    if "events" in content:
+        return content
+    raise ESPNParseError(
+        "Schedule events not found in page.content or page.content.schedule; "
+        "ESPN may have changed its page format"
+    )
 
 
 def _parse_time(value: str | None) -> datetime | None:
@@ -143,9 +158,9 @@ def parse_schedule(
             requested date.
 
     Raises:
-        ESPNParseError: If the page has no schedule content.
+        ESPNParseError: If the page has no schedule events.
     """
-    content = _content(data)
+    content = _schedule_content(data)
     events_by_date = content.get("events") or {}
     if not isinstance(events_by_date, dict):
         raise ESPNParseError("Unexpected format for schedule events")

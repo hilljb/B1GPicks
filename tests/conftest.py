@@ -1,8 +1,13 @@
 """Shared pytest fixtures.
 
-Fixture HTML files in ``tests/fixtures/`` are trimmed copies of real ESPN pages
-(captured 2026-10-01). They keep only the parts of the ``__espnfitt__`` blob
-that the parsers read.
+Fixture HTML files in ``tests/fixtures/`` are trimmed copies of real ESPN pages.
+They keep only the parts of the ``__espnfitt__`` blob that the parsers read.
+
+ESPN has used two layouts for schedule pages, and both are covered:
+
+* ``*_schedule_nested.html`` (captured 2026-12-18): fields under
+  ``page.content.schedule``. This is the current layout.
+* ``*_schedule.html`` (captured 2026-10-01): fields directly in ``page.content``.
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ from . import __version__
 from .espn import ESPNParseError
 from .models import Game, Schedule
 from .scraper import Scraper
-from .sports import SPORTS, ScheduleType, get_sport
+from .sports import SPORTS, ScheduleType, espn_today, get_sport
 
 DEFAULT_OUTPUT_DIR = Path("data")
 
@@ -101,7 +101,7 @@ def save_json(schedule: Schedule, path: Path) -> Path:
 
 def default_season_year(today: date | None = None) -> int:
     """Football season year for ``today``; January/February bowls belong to the prior season."""
-    today = today or date.today()
+    today = today or espn_today()
     return today.year - 1 if today.month <= 2 else today.year
 
 
@@ -140,7 +140,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     basketball = parser.add_argument_group("basketball options")
-    basketball.add_argument("-d", "--date", type=_parse_date, help="first date, YYYY-MM-DD (default: today)")
+    basketball.add_argument("-d", "--date", type=_parse_date, help="first date, YYYY-MM-DD (default: today, US Eastern)")
     basketball.add_argument("-n", "--days", type=int, default=3, help="number of days to scrape (default: 3)")
 
     output = parser.add_argument_group("output options")

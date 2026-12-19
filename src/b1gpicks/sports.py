@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from enum import Enum
+from zoneinfo import ZoneInfo
 
 ESPN_BASE_URL = "https://www.espn.com"
+ESPN_TIMEZONE = ZoneInfo("America/New_York")
+
+
+def espn_today() -> date:
+    """Today's date on ESPN's schedule calendar, which uses US Eastern time."""
+    return datetime.now(ESPN_TIMEZONE).date()
 
 
 class ScheduleType(str, Enum):

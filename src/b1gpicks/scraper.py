@@ -13,7 +13,7 @@ from urllib3.util.retry import Retry
 
 from . import espn
 from .models import Game, Prediction, Schedule
-from .sports import ScheduleType, Sport, get_sport
+from .sports import ScheduleType, Sport, espn_today, get_sport
 
 ProgressCallback = Callable[[Game], None]
 
@@ -177,7 +177,8 @@ class Scraper:
         """Fetch games and predictions over consecutive days (daily sports only).
 
         Args:
-            start_date: First day (defaults to today).
+            start_date: First day (defaults to today in US Eastern time,
+                matching ESPN's schedule dates).
             num_days: Number of days, including ``start_date``.
             on_game: Optional callback invoked after each game is processed.
 
@@ -189,7 +190,7 @@ class Scraper:
         if num_days < 1:
             raise ValueError("num_days must be at least 1")
 
-        start = start_date or date.today()
+        start = start_date or espn_today()
         days = [start + timedelta(days=i) for i in range(num_days)]
         games: dict[str, Game] = {}
         for day in days:

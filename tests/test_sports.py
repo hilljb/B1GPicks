@@ -1,10 +1,11 @@
 """Tests for sport definitions and schedule URLs."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
 from b1gpicks import BASKETBALL, FOOTBALL, get_sport
+from b1gpicks.sports import espn_today
 
 
 class TestFootballUrls:
@@ -48,6 +49,24 @@ class TestBasketballUrls:
     def test_rejects_week(self):
         with pytest.raises(ValueError, match="daily"):
             BASKETBALL.schedule_url(week=3)
+
+
+@pytest.mark.parametrize(
+    ("utc_now", "expected"),
+    [
+        # 8:32 AM Dec 19 in UTC+8 is still the evening of Dec 18 on ESPN's Eastern calendar.
+        (datetime(2026, 12, 19, 0, 32, tzinfo=timezone.utc), date(2026, 12, 18)),
+        (datetime(2026, 12, 19, 5, 0, tzinfo=timezone.utc), date(2026, 12, 19)),
+    ],
+)
+def test_espn_today_uses_eastern_time(monkeypatch, utc_now, expected):
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return utc_now.astimezone(tz)
+
+    monkeypatch.setattr("b1gpicks.sports.datetime", FrozenDatetime)
+    assert espn_today() == expected
 
 
 class TestGetSport:

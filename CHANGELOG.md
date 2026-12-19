@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.1 - 2026-12-18
+
+### Fixed
+
+- No games were found for either sport because ESPN moved the schedule
+  fields under `page.content.schedule`. Both that layout and the earlier one,
+  with the fields directly in `page.content`, are now supported.
+- The basketball default start date now uses ESPN's US Eastern calendar instead
+  of the computer's local date. Previously, running from a timezone ahead of
+  Eastern skipped that day's games.
+
+### Changed
+
+- A schedule page without an `events` field now raises `ESPNParseError`, and
+  the command exits with an error instead of printing "No games found."
+- Added test fixtures for the current page layout, a basketball Matchup
+  Predictor fixture, and a live basketball predictor test.
+
 ## 0.2.0 - 2026-10-01
 
 ### Added
